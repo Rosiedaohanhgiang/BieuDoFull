@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="vi" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HR Analytics: Cẩm Nang Trực Quan Hóa Dữ Liệu Nhân Sự</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Plotly.js -->
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+
+    <!-- Cấu hình màu sắc thương hiệu (Professional HR Theme) -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        hr: {
+                            dark: '#0F172A',      // Slate-900 (Nền tối header)
+                            primary: '#3B82F6',   // Blue-500 (Màu chủ đạo - Tin cậy)
+                            secondary: '#10B981', // Emerald-500 (Tích cực - Tăng trưởng)
+                            danger: '#EF4444',    // Red-500 (Cảnh báo - Nghỉ việc/Rủi ro)
+                            warning: '#F59E0B',   // Amber-500 (Lưu ý)
+                            light: '#F8FAFC'      // Slate-50 (Nền trang)
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Merriweather', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { background-color: #F8FAFC; color: #334155; }
+        
+        /* Card Styles */
+        .viz-card {
+            background: white;
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            border: 1px solid #E2E8F0;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            transition: all 0.3s ease;
+        }
+        .viz-card:hover {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 320px;
+            width: 100%;
+            padding: 1rem;
+        }
+
+        /* Insight Box Styling */
+        .insight-box {
+            background-color: #F0F9FF; /* Light Blue BG */
+            border-left: 4px solid #3B82F6;
+            padding: 1rem;
+            margin-top: auto; /* Push to bottom */
+        }
+
+        /* Nav & Tabs */
+        .nav-btn.active {
+            background-color: #3B82F6;
+            color: white;
+            box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.5);
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Navbar -->
+    <nav class="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-gray-200 shadow-sm">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 bg-hr-primary rounded-lg flex items-center justify-center text-white font-bold font-serif">HR</div>
+                <span class="font-bold text-gray-800 text-lg hidden sm:block">HR Analytics Playbook</span>
+            </div>
+            <div class="hidden md:flex space-x-6 text-sm font-medium text-gray-600">
+                <a href="#intro" class="hover:text-hr-primary">Giới thiệu</a>
+                <a href="#library" class="hover:text-hr-primary">Thư viện Biểu đồ</a>
+                <a href="#rules" class="hover:text-hr-primary">Nguyên tắc</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <header id="intro" class="bg-hr-dark text-white py-16 relative">
+        <div class="absolute inset-0 opacity-10 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px]"></div>
+        <div class="container mx-auto px-4 text-center relative z-10">
+            <h1 class="font-serif text-3xl md:text-5xl font-bold mb-4">Dữ Liệu Nhân Sự Biết Nói</h1>
+            <p class="text-gray-300 max-w-2xl mx-auto text-lg mb-8">
+                Hướng dẫn chi tiết cách sử dụng biểu đồ để kể câu chuyện về Con người, Hiệu suất và Văn hóa doanh nghiệp.
+            </p>
+            <div class="flex flex-wrap justify-center gap-2">
+                <a href="#view-compare" onclick="switchTab('compare')" class="px-4 py-2 bg-hr-primary hover:bg-blue-600 rounded-full text-sm font-bold transition">Bắt đầu khám phá</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation Tabs (Mục lục) -->
+    <div class="sticky top-16 z-40 bg-white/90 backdrop-blur border-b border-gray-200 py-2 shadow-sm">
+        <div class="container mx-auto px-4 overflow-x-auto">
+            <div class="flex space-x-2 min-w-max">
+                <button onclick="switchTab('compare')" id="tab-compare" class="nav-btn active px-4 py-2 rounded-lg text-sm font-semibold text-gray-600 hover:bg-gray-100 transition">1. So Sánh</button>
+                <button onclick="switchTab('trend')" id="tab-trend" class="nav-btn px-4 py-2 rounded-lg text-sm font-semibold text-gray-600 hover:bg-gray-100 transition">2. Xu Hướng</button>
+                <button onclick="switchTab('struct')" id="tab-struct" class="nav-btn px-4 py-2 rounded-lg text-sm font-semibold text-gray-600 hover:bg-gray-100 transition">3. Cấu Trúc</button>
+                <button onclick="switchTab('rel')" id="tab-rel" class="nav-btn px-4 py-2 rounded-lg text-sm font-semibold text-gray-600 hover:bg-gray-100 transition">4. Mối Quan Hệ</button>
+                <button onclick="switchTab('dist')" id="tab-dist" class="nav-btn px-4 py-2 rounded-lg text-sm font-semibold text-gray-600 hover:bg-gray-100 transition">5. Phân Phối</button>
+                <button onclick="switchTab('flow')" id="tab-flow" class="nav-btn px-4 py-2 rounded-lg text-sm font-semibold text-gray-600 hover:bg-gray-100 transition">6. Quy Trình</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <main id="library" class="container mx-auto px-4 py-12">
+
+        <!-- 1. SO SÁNH (COMPARE) -->
+        <div id="view-compare" class="view-section grid grid-cols-1 lg:grid-cols-2 gap-8">
+            
+            <!-- Bar Chart: Headcount Comparison -->
+            <article class="viz-card">
+                <div class="p-6 pb-2">
+                    <h3 class="text-xl font-bold text-gray-800">Biểu Đồ Cột (Bar Chart)</h3>
+                    <p class="text-sm text-gray-500 mt-1">So sánh định lượng trực tiếp giữa các nhóm.</p>
+                </div>
+                <div class="chart-container">
+                    <canvas id="chartHeadcount"></canvas>
+                </div>
+                <div class="insight-box">
+                    <h4 class="font-bold text-gray-800 text-sm flex items-center gap-2">
+                        <svg class="w-4 h-4 text-hr-primary" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-11a1 1 0 10-2 0v2H7a1 1 0 100 2h2v2a1 1 0 102 0v-2h2a1 1 0 100-2h-2V7z"/></svg>
+                        Bối cảnh HR: Thâm niên trung bình
+                    </h4>
+                    <p class="text-xs text-gray-600 mt-1"><strong>Khi nào dùng:</strong> So sánh chỉ số (Lương, Thâm niên, Số lượng) giữa các phòng ban.</p>
+                    <div class="mt-2 border-t border-blue-200 pt-2">
+                        <p class="text-sm text-blue-900"><strong>💡 Insight phát hiện:</strong> Phòng Sales có thâm niên trung bình thấp nhất (1.2 năm) so với Tech (3.5 năm). <br>👉 <strong>Đề xuất:</strong> Rà soát lại quy trình Onboarding và chính sách giữ chân nhân sự khối Sales.</p>
+                    </div>
+                </div>
+            </article>
+
+            <!-- Radar Chart: Skills Gap -->
+            <article class="viz-card">
+                <div class="p-6 pb-2">
+                    <h3 class="text-xl font-bold text-gray-800">Biểu Đồ Radar (Spider Chart)</h3>
+                    <p class="text-sm text-gray-500 mt-1">Đánh giá năng lực đa chiều.</p>
+                </div>
+                <div class="chart-container">
+                    <canvas id="chartSkills"></canvas>
+                </div>
+                <div class="insight-box">
+                    <h4 class="font-bold text-gray-800 text-sm flex items-center gap-2">
+                        <svg class="w-4 h-4 text-hr-primary" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-11a1 1 0 10-2 0v2H7a1 1 0 100 2h2v2a1 1 0 102 0v-2h2a1 1 0 100-2h-2V7z"/></svg>
+                        Bối cảnh HR: Đánh giá Năng lực Quản lý
+                    </h4>
+                    <p class="text-xs text-gray-600 mt-1"><strong>Khi nào dùng:</strong> So sánh kỹ năng ứng viên với hồ sơ chuẩn (Job Profile) hoặc đánh giá 360 độ.</p>
+                    <div class="mt-2 border-t border-blue-200 pt-2">
+                        <p class="text-sm text-blue-900"><strong>💡 Insight phát hiện:</strong> Ứng viên Nguyễn Văn A vượt trội về Kỹ thuật nhưng thiếu hụt lớn về "Tư duy chiến lược" so với yêu cầu vị trí Manager. <br>👉 <strong>Đề xuất:</strong> Cần kế hoạch đào tạo (L&D) kỹ năng mềm ngay nếu tuyển dụng.</p>
+                    </div>
+                </div>
+            </article>
+        </div>
+
+        <!-- 2. XU HƯỚNG (TREND) -->
+        <div id="view-trend" class="view-section grid grid-cols-1 lg:grid-cols-2 gap-8 hidden">
+            
+            <!-- Line Chart: Turnover Rate -->
+            <article class="viz-card">
+                <div class="p-6 pb-2">
+                    <h3 class="text-xl font-bold text-gray-800">Biểu Đồ Đường (Line Chart)</h3>
+                    <p class="text-sm text-gray-500 mt-1">Theo dõi biến động theo thời gian.</p>
+                </div>
+                <div class="chart-container">
+                    <canvas id="chartTurnover"></canvas>
+                </div>
+                <div class="insight-box">
+                    <h4 class="font-bold text-gray-800 text-sm flex items-center gap-2">
+                        <svg class="w-4 h-4 text-hr-secondary" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-8.707l-3-3a1 1 0 00-1.414 0l-3 3a1 1 0 001.414 1.414L9 9.414V13a1 1 0 102 0V9.414l1.293 1.293a1 1 0 001.414-1.414z" clip-rule="evenodd"/></svg>
+                        Bối cảnh HR: Tỷ lệ nghỉ việc (Turnover Rate)
+                    </h4>
+                    <p class="text-xs text-gray-600 mt-1"><strong>Khi nào dùng:</strong> Theo dõi các chỉ số biến đổi liên tục (Turnover, Headcount, OT hours) theo tháng/quý.</p>
+                    <div class="mt-2 border-t border-blue-200 pt-2">
+                        <p class="text-sm text-blue-900"><strong>💡 Insight phát hiện:</strong> Tỷ lệ nghỉ việc tăng vọt vào tháng 3 (sau đợt thưởng Tết). <br>👉 <strong>Đề xuất:</strong> Triển khai phỏng vấn ở lại (Stay Interview) vào tháng 1-2 để ngăn chặn làn sóng nghỉ việc.</p>
+                    </div>
+                </div>
+            </article>
+
+            <!-- Area Chart: Payroll Cost -->
+            <article class="viz-card">
+                <div class="p-6 pb-2">
+                    <h3 class="text-xl font-bold text-gray-800">Biểu Đồ Vùng (Area Chart)</h3>
+                    <p class="text-sm text-gray-500 mt-1">Nhấn mạnh vào tổng lượng tích lũy.</p>
+                </div>
+                <div class="chart-container">
+                    <canvas id="chartPayroll"></canvas>
+                </div>
+                <div class="insight-box">
+                    <h4 class="font-bold text-gray-800 text-sm flex items-center gap-2">
+                        <svg class="w-4 h-4 text-hr-secondary" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-8.707l-3-3a1 1 0 00-1.414 0l-3 3a1 1 0 001.414 1.414L9 9.414V13a1 1 0 102 0V9.414l1.293 1.293a1 1 0 001.414-1.414z" clip-rule="evenodd"/></svg>
+                        Bối cảnh HR: Tổng quỹ lương & Phúc lợi
+                    </h4>
+                    <p class="text-xs text-gray-600 mt-1"><strong>Khi nào dùng:</strong> Xem sự tăng trưởng của chi phí nhân sự (Lương cơ bản + Thưởng + BHXH).</p>
+                    <div class="mt-2 border-t border-blue-200 pt-2">
+                        <p class="text-sm text-blue-900"><strong>💡 Insight phát hiện:</strong> Chi phí OT (làm thêm giờ - phần màu cam) đang mở rộng nhanh hơn Lương cơ bản trong Q4. <br>👉 <strong>Đề xuất:</strong> Cần tuyển thêm nhân sự thời vụ thay vì trả OT cao gấp 1.5 lần.</p>
+                    </div>
+                </div>
+            </article>
+        </div>
+
+        <!-- 3. CẤU TRÚC (STRUCTURE) -->
+        <div id="view-struct" class="view-section grid grid-cols-1 lg:grid-cols-2 gap-8 hidden">
+            
+            <!-- Doughnut Chart: Diversity -->
+            <article class="viz-card">
+                <div class="p-6 pb-2">
+                    <h3 class="text-xl font-bold text-gray-800">Biểu Đồ Vành Khuyên (Doughnut)</h3>
+                    <p class="text-sm text-gray-500 mt-1">Thể hiện tỷ trọng thành phần.</p>
+                </div>
+                <div class="chart-container">
+                    <canvas id="chartDiversity"></canvas>
+                </div>
+                <div class="insight-box">
+                    <h4 class="font-bold text-gray-800 text-sm flex items-center gap-2">
+                        <svg class="w-4 h-4 text-hr-warning" fill="currentColor" viewBox="0 0 20 20"><path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3zM6 8a2 2 0 11-4 0 2 2 0 014 0zM16 18v-3a5.972 5.972 0 00-.75-2.906A3.005 3.005 0 0119 15v3h-3zM4.75 12.094A5.973 5.973 0 004 15v3H1v-3a3 3 0 013.75-2.906z"/></svg>
+                        Bối cảnh HR: Cơ cấu Loại hợp đồng
+                    </h4>
+                    <p class="text-xs text-gray-600 mt-1"><strong>Khi nào dùng:</strong> Giới tính, Loại hợp đồng (Full-time/Part-time), Trình độ học vấn. <span class="text-red-500 italic">Lưu ý: Không dùng nếu quá 5 mục.</span></p>
+                    <div class="mt-2 border-t border-blue-200 pt-2">
+                        <p class="text-sm text-blue-900"><strong>💡 Insight phát hiện:</strong> 40% nhân sự là Freelancer/Outsource. <br>👉 <strong>Đề xuất:</strong> Rủi ro về bảo mật tri thức và tính ổn định. Cần xem xét chuyển đổi các vị trí then chốt sang Full-time.</p>
+                    </div>
+                </div>
+            </article>
+
+            <!-- Treemap: Headcount Allocation -->
+            <article class="viz-card">
+                <div class="p-6 pb-2">
+                    <h3 class="text-xl font-bold text-gray-800">Bản Đồ Cây (Treemap)</h3>
+                    <p class="text-sm text-gray-500 mt-1">Hiển thị cấu trúc phân cấp phức tạp.</p>
+                </div>
+                <div class="chart-container" id="plotlyTreemap"></div>
+                <div class="insight-box">
+                    <h4 class="font-bold text-gray-800 text-sm flex items-center gap-2">
+                        <svg class="w-4 h-4 text-hr-warning" fill="currentColor" viewBox="0 0 20 20"><path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3zM6 8a2 2 0 11-4 0 2 2 0 014 0zM16 18v-3a5.972 5.972 0 00-.75-2.906A3.005 3.005 0 0119 15v3h-3zM4.75 12.094A5.973 5.973 0 004 15v3H1v-3a3 3 0 013.75-2.906z"/></svg>
+                        Bối cảnh HR: Phân bổ nhân sự theo Khối/Phòng
+                    </h4>
+                    <p class="text-xs text-gray-600 mt-1"><strong>Khi nào dùng:</strong> Xem tỷ trọng nhân sự của toàn tập đoàn (Khối -> Phòng -> Ban).</p>
+                    <div class="mt-2 border-t border-blue-200 pt-2">
+                        <p class="text-sm text-blue-900"><strong>💡 Insight phát hiện:</strong> Khối Backoffice (HR, Admin, Finance) đang chiếm diện tích lớn bất thường so với Khối Kinh doanh. <br>👉 <strong>Đề xuất:</strong> Tinh gọn bộ máy hành chính.</p>
+                    </div>
+                </div>
+            </article>
+        </div>
+
+        <!-- 4. MỐI QUAN HỆ (RELATIONSHIP) -->
+        <div id="view-rel" class="view-section grid grid-cols-1 lg:grid-cols-2 gap-8 hidden">
+            
+            <!-- Scatter: Engagement vs Performance -->
+            <article class="viz-card">
+                <div class="p-6 pb-2">
+                    <h3 class="text-xl font-bold text-gray-800">Biểu Đồ Phân Tán (Scatter)</h3>
+                    <p class="text-sm text-gray-500 mt-1">Tìm tương quan giữa 2 biến số.</p>
+                </div>
+                <div class="chart-container">
+                    <canvas id="chartScatter"></canvas>
+                </div>
+                <div class="insight-box">
+                    <h4 class="font-bold text-gray-800 text-sm flex items-center gap-2">
+                        <svg class="w-4 h-4 text-purple-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M3 3a1 1 0 011-1h12a1 1 0 011 1v12a1 1 0 01-1 1H4a1 1 0 01-1-1V3zm2 2v10h10V5H5z" clip-rule="evenodd"/></svg>
+                        Bối cảnh HR: Thâm niên (Năm) vs. Điểm Gắn kết
+                    </h4>
+                    <p class="text-xs text-gray-600 mt-1"><strong>Khi nào dùng:</strong> Kiểm tra giả thuyết. Ví dụ: "Có phải nhân viên làm lâu năm thì ít gắn kết hơn?"</p>
+                    <div class="mt-2 border-t border-blue-200 pt-2">
+                        <p class="text-sm text-blue-900"><strong>💡 Insight phát hiện:</strong> Xu hướng chữ U. Nhân viên mới rất hào hứng, giảm sâu ở năm thứ 2-3 (khủng hoảng niềm tin), rồi tăng lại sau năm thứ 5. <br>👉 <strong>Đề xuất:</strong> Chương trình "Re-onboarding" cho nhân viên 2 năm thâm niên.</p>
+                    </div>
+                </div>
+            </article>
+
+            <!-- Heatmap: Overtime -->
+            <article class="viz-card">
+                <div class="p-6 pb-2">
+                    <h3 class="text-xl font-bold text-gray-800">Bản Đồ Nhiệt (Heatmap)</h3>
+                    <p class="text-sm text-gray-500 mt-1">Nhận diện điểm nóng dữ liệu.</p>
+                </div>
+                <div class="chart-container" id="plotlyHeatmap"></div>
+                <div class="insight-box">
+                    <h4 class="font-bold text-gray-800 text-sm flex items-center gap-2">
+                        <svg class="w-4 h-4 text-purple-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M3 3a1 1 0 011-1h12a1 1 0 011 1v12a1 1 0 01-1 1H4a1 1 0 01-1-1V3zm2 2v10h10V5H5z" clip-rule="evenodd"/></svg>
+                        Bối cảnh HR: Giờ làm thêm (OT) theo Team
+                    </h4>
+                    <p class="text-xs text-gray-600 mt-1"><strong>Khi nào dùng:</strong> Phân tích mô hình nghỉ phép, làm thêm giờ, hoặc ma trận kỹ năng.</p>
+                    <div class="mt-2 border-t border-blue-200 pt-2">
+                        <p class="text-sm text-blue-900"><strong>💡 Insight phát hiện:</strong> Team Marketing đang "đỏ rực" (OT quá nhiều) vào Thứ 6 hàng tuần. <br>👉 <strong>Đề xuất:</strong> Điều chỉnh lịch deadline các chiến dịch, tránh dồn việc cuối tuần gây Burnout.</p>
+                    </div>
+                </div>
+            </article>
+        </div>
+
+        <!-- 5. PHÂN PHỐI (DISTRIBUTION) -->
+        <div id="view-dist" class="view-section grid grid-cols-1 lg:grid-cols-2 gap-8 hidden">
+            
+            <!-- Box Plot: Salary Structure -->
+            <article class="viz-card">
+                <div class="p-6 pb-2">
+                    <h3 class="text-xl font-bold text-gray-800">Biểu Đồ Hộp (Box Plot)</h3>
+                    <p class="text-sm text-gray-500 mt-1">Phân tích dải dữ liệu và ngoại lai (Outliers).</p>
+                </div>
+                <div class="chart-container" id="plotlyBox"></div>
+                <div class="insight-box">
+                    <h4 class="font-bold text-gray-800 text-sm flex items-center gap-2">
+                        <svg class="w-4 h-4 text-hr-secondary" fill="currentColor" viewBox="0 0 20 20"><path d="M2 10a8 8 0 018-8v8h8a8 8 0 11-16 0z"/><path d="M12 2.252A8.014 8.014 0 0117.748 8H12V2.252z"/></svg>
+                        Bối cảnh HR: Phân phối Lương theo Cấp bậc
+                    </h4>
+                    <p class="text-xs text-gray-600 mt-1"><strong>Khi nào dùng:</strong> So sánh mức lương nội bộ, tìm kiếm sự bất bình đẳng lương (Gender Pay Gap).</p>
+                    <div class="mt-2 border-t border-blue-200 pt-2">
+                        <p class="text-sm text-blue-900"><strong>💡 Insight phát hiện:</strong> Tại cấp Senior (Grade 3), có 2 chấm ngoại lai (Outliers) nằm rất thấp so với hộp chung. <br>👉 <strong>Đề xuất:</strong> Có 2 nhân viên Senior đang bị trả lương thấp bất thường (underpaid). Cần điều chỉnh lương ngay để tránh mất người.</p>
+                    </div>
+                </div>
+            </article>
+
+            <!-- Histogram: Age Distribution -->
+            <article class="viz-card">
+                <div class="p-6 pb-2">
+                    <h3 class="text-xl font-bold text-gray-800">Biểu Đồ Tần Suất (Histogram)</h3>
+                    <p class="text-sm text-gray-500 mt-1">Xem độ tập trung của dữ liệu.</p>
+                </div>
+                <div class="chart-container" id="plotlyHist"></div>
+                <div class="insight-box">
+                    <h4 class="font-bold text-gray-800 text-sm flex items-center gap-2">
+                        <svg class="w-4 h-4 text-hr-secondary" fill="currentColor" viewBox="0 0 20 20"><path d="M2 10a8 8 0 018-8v8h8a8 8 0 11-16 0z"/><path d="M12 2.252A8.014 8.014 0 0117.748 8H12V2.252z"/></svg>
+                        Bối cảnh HR: Phân phối Độ tuổi nhân sự
+                    </h4>
+                    <p class="text-xs text-gray-600 mt-1"><strong>Khi nào dùng:</strong> Phân tích cơ cấu độ tuổi, thâm niên để dự báo khoảng trống nhân sự.</p>
+                    <div class="mt-2 border-t border-blue-200 pt-2">
+                        <p class="text-sm text-blue-900"><strong>💡 Insight phát hiện:</strong> Biểu đồ lệch phải, tập trung quá nhiều vào Gen Z (22-26 tuổi), thiếu hụt trầm trọng nhóm nhân sự trung cấp (30-35 tuổi). <br>👉 <strong>Đề xuất:</strong> Rủi ro thiếu hụt đội ngũ kế thừa lãnh đạo. Cần tuyển thêm cấp Senior/Lead.</p>
+                    </div>
+                </div>
+            </article>
+        </div>
+
+        <!-- 6. QUY TRÌNH (FLOW) -->
+        <div id="view-flow" class="view-section grid grid-cols-1 lg:grid-cols-2 gap-8 hidden">
+            
+            <!-- Funnel: Recruitment -->
+            <article class="viz-card">
+                <div class="p-6 pb-2">
+                    <h3 class="text-xl font-bold text-gray-800">Biểu Đồ Phễu (Funnel)</h3>
+                    <p class="text-sm text-gray-500 mt-1">Theo dõi tỷ lệ chuyển đổi qua các bước.</p>
+                </div>
+                <div class="chart-container" id="plotlyFunnel"></div>
+                <div class="insight-box">
+                    <h4 class="font-bold text-gray-800 text-sm flex items-center gap-2">
+                        <svg class="w-4 h-4 text-hr-primary" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 2a4 4 0 00-4 4v1H5a1 1 0 00-.994.89l-1 9A1 1 0 004 18h12a1 1 0 00.994-1.11l-1-9A1 1 0 0015 7h-1V6a4 4 0 00-4-4zm2 5V6a2 2 0 10-4 0v1h4zm-6 3a1 1 0 112 0 1 1 0 01-2 0zm7-1a1 1 0 100 2 1 1 0 000-2z" clip-rule="evenodd"/></svg>
+                        Bối cảnh HR: Phễu Tuyển dụng (Talent Acquisition)
+                    </h4>
+                    <p class="text-xs text-gray-600 mt-1"><strong>Khi nào dùng:</strong> Phân tích hiệu quả tuyển dụng từ Ứng tuyển -> Phỏng vấn -> Nhận việc.</p>
+                    <div class="mt-2 border-t border-blue-200 pt-2">
+                        <p class="text-sm text-blue-900"><strong>💡 Insight phát hiện:</strong> Tỷ lệ rớt lớn nhất nằm ở vòng "Bài Test Kỹ thuật" (chỉ 20% qua). <br>👉 <strong>Đề xuất:</strong> Đề bài test có thể quá khó hoặc không thực tế. Cần hiệu chỉnh lại bài test.</p>
+                    </div>
+                </div>
+            </article>
+
+            <!-- Waterfall: Headcount Bridge -->
+            <article class="viz-card">
+                <div class="p-6 pb-2">
+                    <h3 class="text-xl font-bold text-gray-800">Biểu Đồ Thác Nước (Waterfall)</h3>
+                    <p class="text-sm text-gray-500 mt-1">Giải thích sự thay đổi từ điểm đầu đến điểm cuối.</p>
+                </div>
+                <div class="chart-container">
+                    <canvas id="chartWaterfall"></canvas>
+                </div>
+                <div class="insight-box">
+                    <h4 class="font-bold text-gray-800 text-sm flex items-center gap-2">
+                        <svg class="w-4 h-4 text-hr-primary" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 2a4 4 0 00-4 4v1H5a1 1 0 00-.994.89l-1 9A1 1 0 004 18h12a1 1 0 00.994-1.11l-1-9A1 1 0 0015 7h-1V6a4 4 0 00-4-4zm2 5V6a2 2 0 10-4 0v1h4zm-6 3a1 1 0 112 0 1 1 0 01-2 0zm7-1a1 1 0 100 2 1 1 0 000-2z" clip-rule="evenodd"/></svg>
+                        Bối cảnh HR: Biến động nhân sự (Headcount Bridge)
+                    </h4>
+                    <p class="text-xs text-gray-600 mt-1"><strong>Khi nào dùng:</strong> Giải thích tại sao số nhân viên đầu năm là 100 mà cuối năm là 110.</p>
+                    <div class="mt-2 border-t border-blue-200 pt-2">
+                        <p class="text-sm text-blue-900"><strong>💡 Insight phát hiện:</strong> Tuyển mới được 30 người (Xanh) nhưng Nghỉ việc tự nguyện mất 15 người (Đỏ). <br>👉 <strong>Đề xuất:</strong> Chúng ta đang "đổ nước vào thùng rò". Nỗ lực tuyển dụng đang bị lãng phí do giữ người kém.</p>
+                    </div>
+                </div>
+            </article>
+        </div>
+
+    </main>
+
+    <!-- Footer Credit -->
+    <footer class="bg-hr-dark text-gray-400 py-8 border-t border-gray-800 mt-12">
+        <div class="container mx-auto px-4 text-center">
+            <p class="font-serif text-lg text-white mb-2">Khóa học HR Data Storytelling</p>
+            <p class="text-sm font-medium">Rosie Đào Hạnh Giang - CEO Build Talents</p>
+            <p class="text-xs mt-4 opacity-50">© Build Talents. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <!-- JS Logic -->
+    <script>
+        // --- CẤU HÌNH CHUNG ---
+        Chart.defaults.font.family = "'Inter', sans-serif";
+        Chart.defaults.color = '#64748B';
+        const colors = {
+            primary: '#3B82F6',   // Blue
+            secondary: '#10B981', // Emerald
+            danger: '#EF4444',    // Red
+            warning: '#F59E0B',   // Amber
+            neutral: '#CBD5E1'    // Gray
+        };
+
+        // --- TAB SWITCHING ---
+        function switchTab(tabId) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`view-${tabId}`).classList.remove('hidden');
+            
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('active', 'bg-blue-500', 'text-white');
+                btn.classList.add('text-gray-600', 'hover:bg-gray-100');
+            });
+            const activeBtn = document.getElementById(`tab-${tabId}`);
+            activeBtn.classList.add('active');
+            activeBtn.classList.remove('text-gray-600', 'hover:bg-gray-100');
+            
+            // Trigger resize for Plotly
+            window.dispatchEvent(new Event('resize'));
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+
+            // 1. BAR CHART: Headcount & Tenure Comparison
+            new Chart(document.getElementById('chartHeadcount'), {
+                type: 'bar',
+                data: {
+                    labels: ['Sales', 'Marketing', 'Technology', 'HR & Admin', 'Finance'],
+                    datasets: [{
+                        label: 'Thâm niên TB (Năm)',
+                        data: [1.2, 2.5, 3.5, 4.0, 3.8],
+                        backgroundColor: [colors.danger, colors.warning, colors.secondary, colors.primary, colors.primary],
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true, title: {display: true, text: 'Số năm'} } }
+                }
+            });
+
+            // 2. RADAR CHART: Competency Gap
+            new Chart(document.getElementById('chartSkills'), {
+                type: 'radar',
+                data: {
+                    labels: ['Chuyên môn', 'Giao tiếp', 'Q.Lý Team', 'Tư duy chiến lược', 'Giải quyết v.đề'],
+                    datasets: [{
+                        label: 'Ứng viên Nguyễn Văn A',
+                        data: [9, 8, 6, 4, 8],
+                        borderColor: colors.primary,
+                        backgroundColor: 'rgba(59, 130, 246, 0.2)',
+                    }, {
+                        label: 'Yêu cầu vị trí (Target)',
+                        data: [7, 7, 8, 9, 8],
+                        borderColor: colors.neutral,
+                        borderDash: [5, 5],
+                        fill: false
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+
+            // 3. LINE CHART: Turnover Trend
+            new Chart(document.getElementById('chartTurnover'), {
+                type: 'line',
+                data: {
+                    labels: ['T1', 'T2', 'T3', 'T4', 'T5', 'T6'],
+                    datasets: [{
+                        label: 'Tỷ lệ nghỉ việc (%)',
+                        data: [2.5, 2.0, 8.5, 4.0, 3.2, 2.8],
+                        borderColor: colors.danger,
+                        backgroundColor: colors.danger,
+                        tension: 0.3,
+                        pointRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    scales: { y: { beginAtZero: true, max: 10 } }
+                }
+            });
+
+            // 4. AREA CHART: Payroll Structure
+            new Chart(document.getElementById('chartPayroll'), {
+                type: 'line',
+                data: {
+                    labels: ['Q1', 'Q2', 'Q3', 'Q4'],
+                    datasets: [{
+                        label: 'Lương cơ bản',
+                        data: [500, 510, 515, 520],
+                        borderColor: colors.primary,
+                        backgroundColor: 'rgba(59, 130, 246, 0.5)',
+                        fill: true
+                    }, {
+                        label: 'Chi phí OT (Tăng ca)',
+                        data: [520, 540, 550, 650], // Stacked manually for chart.js v3 simple implementation or use stacked: true
+                        borderColor: colors.warning,
+                        backgroundColor: 'rgba(245, 158, 11, 0.5)',
+                        fill: '-1' // Fill to previous dataset
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { filler: { propagate: false } }
+                }
+            });
+
+            // 5. DOUGHNUT: Contract Type
+            new Chart(document.getElementById('chartDiversity'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Full-time', 'Part-time', 'Freelance/Outsource'],
+                    datasets: [{
+                        data: [60, 10, 30],
+                        backgroundColor: [colors.primary, colors.secondary, colors.warning],
+                        borderWidth: 0
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, cutout: '65%' }
+            });
+
+            // 6. SCATTER: Tenure vs Engagement
+            new Chart(document.getElementById('chartScatter'), {
+                type: 'scatter',
+                data: {
+                    datasets: [{
+                        label: 'Nhân viên',
+                        data: [
+                            {x: 0.5, y: 9.0}, {x: 1, y: 8.5}, 
+                            {x: 2, y: 6.0}, {x: 2.5, y: 5.5}, {x: 3, y: 6.5}, // The dip
+                            {x: 5, y: 7.5}, {x: 8, y: 8.0}, {x: 10, y: 9.0}
+                        ],
+                        backgroundColor: colors.primary
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    scales: {
+                        x: {title: {display: true, text: 'Thâm niên (Năm)'}},
+                        y: {title: {display: true, text: 'Điểm gắn kết (1-10)'}}
+                    }
+                }
+            });
+
+            // 7. WATERFALL: Headcount Bridge
+            new Chart(document.getElementById('chartWaterfall'), {
+                type: 'bar',
+                data: {
+                    labels: ['Đầu năm', 'Tuyển mới', 'Nghỉ tự nguyện', 'Sa thải', 'Cuối năm'],
+                    datasets: [{
+                        label: 'Biến động',
+                        data: [
+                            [0, 100],     // Start
+                            [100, 130],   // Add 30
+                            [115, 130],   // Drop 15 (Visual trick: top is 130, bottom 115)
+                            [110, 115],   // Drop 5
+                            [0, 110]      // End
+                        ],
+                        backgroundColor: [colors.neutral, colors.secondary, colors.danger, '#991B1B', colors.primary]
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { tooltip: { callbacks: { label: c => `Số lượng: ${Math.abs(c.raw[1] - c.raw[0])}` } } }
+                }
+            });
+
+            // --- PLOTLY CHARTS ---
+            const layoutPlotly = {
+                margin: {t:10, b:30, l:30, r:10},
+                font: { family: 'Inter', color: '#64748B' },
+                paper_bgcolor: 'rgba(0,0,0,0)',
+                plot_bgcolor: 'rgba(0,0,0,0)'
+            };
+
+            // 8. TREEMAP: Org Structure
+            Plotly.newPlot('plotlyTreemap', [{
+                type: "treemap",
+                labels: ["Tập đoàn", "Khối KD", "Khối Backoffice", "Sales", "MKT", "HR", "Finance", "Admin"],
+                parents: ["", "Tập đoàn", "Tập đoàn", "Khối KD", "Khối KD", "Khối Backoffice", "Khối Backoffice", "Khối Backoffice"],
+                values: [0, 40, 60, 30, 10, 20, 20, 20],
+                textinfo: "label+value",
+                marker: {colors: ["#eee", colors.secondary, colors.warning, "#34D399", "#6EE7B7", "#FCD34D", "#FDE68A", "#FDE68A"]}
+            }], {...layoutPlotly, margin:{t:0,b:0,l:0,r:0}}, {displayModeBar: false});
+
+            // 9. HEATMAP: Overtime
+            Plotly.newPlot('plotlyHeatmap', [{
+                z: [[0, 1, 0, 2, 8], [1, 1, 2, 4, 12], [0, 0, 0, 1, 2]],
+                x: ['T2', 'T3', 'T4', 'T5', 'T6'],
+                y: ['Tech', 'MKT', 'Admin'],
+                type: 'heatmap',
+                colorscale: [[0, '#EFF6FF'], [1, '#1D4ED8']]
+            }], layoutPlotly, {displayModeBar: false});
+
+            // 10. BOX PLOT: Salary
+            var yGrade1 = Array.from({length: 20}, () => 10 + Math.random()*5);
+            var yGrade2 = Array.from({length: 20}, () => 20 + Math.random()*8);
+            var yGrade3 = Array.from({length: 20}, () => 40 + Math.random()*15);
+            yGrade3.push(22, 23); // Outliers underpaid
+            
+            Plotly.newPlot('plotlyBox', [
+                { y: yGrade1, type: 'box', name: 'Junior', marker:{color: colors.neutral} },
+                { y: yGrade2, type: 'box', name: 'Mid', marker:{color: colors.primary} },
+                { y: yGrade3, type: 'box', name: 'Senior', marker:{color: colors.secondary} }
+            ], layoutPlotly, {displayModeBar: false});
+
+            // 11. HISTOGRAM: Age
+            var xAge = [];
+            for(let i=0; i<50; i++) xAge.push(22 + Math.random()*4); // Gen Z
+            for(let i=0; i<10; i++) xAge.push(30 + Math.random()*10); // Senior
+            
+            Plotly.newPlot('plotlyHist', [{
+                x: xAge, type: 'histogram', marker: {color: colors.primary}, opacity: 0.7
+            }], layoutPlotly, {displayModeBar: false});
+
+            // 12. FUNNEL: Recruiting
+            Plotly.newPlot('plotlyFunnel', [{
+                type: 'funnel',
+                y: ['Hồ sơ', 'Sơ loại', 'Test Kỹ thuật', 'Phỏng vấn', 'Offer', 'Onboard'],
+                x: [100, 80, 20, 15, 10, 9],
+                textinfo: "value+percent previous",
+                marker: {color: [colors.neutral, colors.primary, colors.danger, colors.warning, colors.secondary, colors.secondary]}
+            }], {...layoutPlotly, margin:{l:100}}, {displayModeBar: false});
+
+        });
+    </script>
+</body>
+</html>
